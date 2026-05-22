@@ -1,0 +1,158 @@
+========================
+SPRING SECURITY AUTHORIZATION FLOW
+(using only requestMatchers())
+========================
+
+Example Security Configuration:
+
+http
+    .authorizeHttpRequests(auth -> auth
+        .requestMatchers("/admin/**").hasRole("ADMIN")
+        .requestMatchers("/user/**").hasRole("USER")
+        .requestMatchers("/public/**").permitAll()
+        .anyRequest().authenticated()
+    );
+
+1. The client sends an HTTP request.
+
+Example:
+    GET /admin/dashboard
+
+2. The request first reaches the servlet container such as Apache Tomcat.
+
+3. Before reaching DispatcherServlet, the request passes through:
+
+    DelegatingFilterProxy
+            ↓
+    springSecurityFilterChain
+            ↓
+    FilterChainProxy
+
+4. Authentication happens first through filters such as:
+
+    - BasicAuthenticationFilter
+    - UsernamePasswordAuthenticationFilter
+    - JWT Filters
+
+5. After successful authentication, an Authentication object is created.
+
+Example:
+
+    Authentication
+        principal = "abhishek"
+        authorities = [ROLE_ADMIN]
+
+6. The Authentication object is stored inside SecurityContextHolder.
+
+7. Authorization now begins through AuthorizationFilter.
+
+   (Older Spring Security versions used FilterSecurityInterceptor.)
+
+8. AuthorizationFilter retrieves the Authentication object from SecurityContextHolder.
+
+9. AuthorizationFilter delegates authorization checks to AuthorizationManager.
+
+10. When using requestMatchers(), Spring internally uses:
+
+    RequestMatcherDelegatingAuthorizationManager
+
+11. RequestMatcherDelegatingAuthorizationManager internally stores mappings like:
+
+    "/admin/**"  → hasRole("ADMIN")
+    "/user/**"   → hasRole("USER")
+    "/public/**" → permitAll()
+
+12. It checks:
+
+    "Which authorization rule matches the current request URL?"
+
+13. Incoming request:
+
+    GET /admin/dashboard
+
+14. RequestMatcherDelegatingAuthorizationManager checks:
+
+    "/admin/**"
+            ↓
+        MATCH FOUND
+
+15. Associated rule:
+
+    hasRole("ADMIN")
+
+16. Spring compares:
+
+    Required role:
+        ROLE_ADMIN
+
+    User authorities:
+        [ROLE_ADMIN]
+
+17. If the role matches, authorization succeeds.
+
+18. AuthorizationManager returns:
+
+    AuthorizationDecision(true)
+
+19. The request proceeds further:
+
+    Filter Chain
+        ↓
+    DispatcherServlet
+        ↓
+    Controller
+        ↓
+    Endpoint Method
+
+20. If the user does not have the required role:
+
+    User authorities:
+        [ROLE_USER]
+
+    Required:
+        ROLE_ADMIN
+
+21. AuthorizationManager returns:
+
+    AuthorizationDecision(false)
+
+22. AuthorizationFilter throws:
+
+    AccessDeniedException
+
+23. ExceptionTranslationFilter catches AccessDeniedException.
+
+24. ExceptionTranslationFilter delegates handling to AccessDeniedHandler.
+
+25. Spring Security returns:
+
+    HTTP Status: 403 Forbidden
+
+26. requestMatchers() internally becomes conceptually like:
+
+    IF request matches "/admin/**"
+    THEN check hasRole("ADMIN")
+
+27. Main components involved:
+
+    - DelegatingFilterProxy
+    - FilterChainProxy
+    - SecurityFilterChain
+    - Authentication Filters
+    - SecurityContextHolder
+    - AuthorizationFilter
+    - AuthorizationManager
+    - RequestMatcherDelegatingAuthorizationManager
+    - AccessDeniedHandler
+    - ExceptionTranslationFilter
+
+28. Simple intuition:
+
+    Authentication:
+        "Who are you?"
+
+    Authorization:
+        "What are you allowed to access?"
+
+    RequestMatcherDelegatingAuthorizationManager:
+        "Which rule applies to this URL?"

@@ -1,0 +1,65 @@
+1. The client sends an HTTP request to the Spring Boot application.
+2. The request first reaches the servlet container such as Apache Tomcat.
+3. Before reaching the DispatcherServlet, the request passes through the servlet filter chain.
+4. DelegatingFilterProxy acts as a bridge between the servlet container and Spring Security.
+5. DelegatingFilterProxy forwards the request to the springSecurityFilterChain bean.
+6. The springSecurityFilterChain is internally implemented by FilterChainProxy.
+7. FilterChainProxy manages one or more SecurityFilterChain objects.
+8. Each SecurityFilterChain contains multiple ordered security filters.
+9. For Basic Authentication, one important filter is BasicAuthenticationFilter.
+10. The client sends credentials in the HTTP Authorization header:
+    Authorization: Basic base64(username:password)
+
+11. BasicAuthenticationFilter intercepts the request and checks for the Authorization header.
+12. The filter decodes the Base64 value to extract:
+    - Username
+    - Password
+
+13. BasicAuthenticationFilter creates an unauthenticated UsernamePasswordAuthenticationToken.
+14. UsernamePasswordAuthenticationToken implements the Authentication interface.
+15. The token is passed to the AuthenticationManager interface.
+16. A common implementation of AuthenticationManager is ProviderManager.
+17. ProviderManager iterates through multiple AuthenticationProvider implementations.
+18. One common provider used is DaoAuthenticationProvider.
+19. DaoAuthenticationProvider checks whether it supports UsernamePasswordAuthenticationToken.
+20. DaoAuthenticationProvider uses UserDetailsService to load user details.
+21. Common UserDetailsService implementations:
+    - InMemoryUserDetailsManager
+    - JdbcUserDetailsManager
+    - Custom UserDetailsService
+
+22. UserDetailsService returns a UserDetails object containing:
+    - Username
+    - Encoded password
+    - Roles / authorities
+    - Account status information
+
+23. DaoAuthenticationProvider uses PasswordEncoder to compare:
+    - Raw password from request
+    - Encoded password stored in database
+
+24. If the password matches, authentication is successful.
+25. DaoAuthenticationProvider creates a new authenticated Authentication object.
+26. The authenticated Authentication object contains:
+    - Principal (user)
+    - Authorities (roles/permissions)
+    - Authenticated status = true
+
+27. The authenticated object is returned back to BasicAuthenticationFilter.
+28. The authentication object is stored inside SecurityContext.
+29. SecurityContextHolder manages the SecurityContext.
+30. SecurityContextHolder commonly uses ThreadLocal storage.
+31. Because of ThreadLocal, the authenticated user can be accessed anywhere during the current request lifecycle.
+32. After successful authentication and authorization, the request reaches the controller.
+33. If authentication fails, exceptions such as BadCredentialsException may occur.
+34. ExceptionTranslationFilter intercepts security-related exceptions.
+35. For authentication failures, AuthenticationEntryPoint is triggered.
+36. Spring Security sends:
+    HTTP Status: 401 Unauthorized
+
+37. The response also contains the WWW-Authenticate header:
+    WWW-Authenticate: Basic realm="Realm"
+
+38. The browser or client may then ask the user again for username and password.
+39. Basic Authentication is stateless because credentials are sent with every request.
+40. Since credentials travel with every request, HTTPS is strongly recommended for security.

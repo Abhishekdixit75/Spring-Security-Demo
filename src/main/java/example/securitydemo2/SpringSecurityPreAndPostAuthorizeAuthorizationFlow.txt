@@ -1,0 +1,204 @@
+========================
+SPRING SECURITY AUTHORIZATION FLOW
+(using @PreAuthorize and @PostAuthorize)
+========================
+
+Example:
+
+@PreAuthorize("hasRole('ADMIN')")
+@GetMapping("/delete")
+public String deleteUser() {
+    return "User Deleted";
+}
+
+@PostAuthorize("returnObject.owner == authentication.name")
+@GetMapping("/profile/{id}")
+public User getProfile(@PathVariable Long id) {
+    return userService.getProfile(id);
+}
+
+1. The client sends an HTTP request.
+
+2. The request first reaches the servlet container such as Apache Tomcat.
+
+3. Before reaching DispatcherServlet, the request passes through:
+
+    DelegatingFilterProxy
+            ↓
+    springSecurityFilterChain
+            ↓
+    FilterChainProxy
+
+4. Authentication happens first through filters such as:
+
+    - BasicAuthenticationFilter
+    - UsernamePasswordAuthenticationFilter
+    - JWT Filters
+
+5. After successful authentication, an Authentication object is created.
+
+Example:
+
+    Authentication
+        principal = "abhishek"
+        authorities = [ROLE_ADMIN]
+
+6. The Authentication object is stored inside SecurityContextHolder.
+
+7. The request proceeds through the filter chain and reaches:
+
+    DispatcherServlet
+            ↓
+    Controller
+            ↓
+    Endpoint Method
+
+8. Before the controller method executes, Spring Security checks method-level security annotations.
+
+9. Method-level security works only when enabled using:
+
+    @EnableMethodSecurity
+
+10. Spring creates AOP proxies around beans containing:
+
+    - @PreAuthorize
+    - @PostAuthorize
+    - @Secured
+    - @RolesAllowed
+
+11. The controller/service method call first goes to the Spring AOP proxy instead of directly executing the method.
+
+12. The proxy intercepts the method invocation.
+
+13. For @PreAuthorize, authorization happens BEFORE method execution.
+
+14. Spring uses:
+
+    AuthorizationManagerBeforeMethodInterceptor
+
+15. AuthorizationManagerBeforeMethodInterceptor delegates authorization to:
+
+    PreAuthorizeAuthorizationManager
+
+16. Spring evaluates the SpEL expression inside:
+
+    @PreAuthorize("hasRole('ADMIN')")
+
+17. Spring retrieves the current Authentication object from:
+
+    SecurityContextHolder
+
+18. Spring checks:
+
+    Does the current user have ROLE_ADMIN?
+
+19. If authorization succeeds:
+
+    AuthorizationDecision(true)
+
+20. The actual controller/service method executes.
+
+21. Example:
+
+    deleteUser() executes successfully.
+
+22. If authorization fails:
+
+    AuthorizationDecision(false)
+
+23. Spring throws:
+
+    AccessDeniedException
+
+24. ExceptionTranslationFilter catches the exception.
+
+25. Spring Security returns:
+
+    HTTP Status: 403 Forbidden
+
+==================================================
+@PostAuthorize FLOW
+==================================================
+
+26. For @PostAuthorize, authorization happens AFTER method execution.
+
+27. Spring uses:
+
+    AuthorizationManagerAfterMethodInterceptor
+
+28. AuthorizationManagerAfterMethodInterceptor delegates authorization to:
+
+    PostAuthorizeAuthorizationManager
+
+29. The actual method executes first.
+
+Example:
+
+    User user = getProfile(id);
+
+30. After method execution, Spring gets:
+
+    - Returned object
+    - Current Authentication object
+
+31. Spring evaluates the SpEL expression:
+
+    @PostAuthorize("returnObject.owner == authentication.name")
+
+32. Example:
+
+    returnObject.owner = "abhishek"
+    authentication.name = "abhishek"
+
+33. If the condition evaluates to true:
+
+    AuthorizationDecision(true)
+
+34. The response is returned to the client.
+
+35. If the condition evaluates to false:
+
+    AuthorizationDecision(false)
+
+36. Spring throws:
+
+    AccessDeniedException
+
+37. Spring Security returns:
+
+    HTTP Status: 403 Forbidden
+
+==================================================
+MAIN DIFFERENCE
+==================================================
+
+@PreAuthorize:
+    Authorization BEFORE method execution
+
+@PostAuthorize:
+    Authorization AFTER method execution
+
+==================================================
+IMPORTANT INTERNAL COMPONENTS
+==================================================
+
+1. SecurityContextHolder
+2. Authentication
+3. Spring AOP Proxy
+4. AuthorizationManagerBeforeMethodInterceptor
+5. AuthorizationManagerAfterMethodInterceptor
+6. PreAuthorizeAuthorizationManager
+7. PostAuthorizeAuthorizationManager
+8. SpEL Expression Evaluator
+9. AccessDeniedException
+10. ExceptionTranslationFilter
+
+==================================================
+SIMPLE INTUITION
+==================================================
+
+@PreAuthorize:
+    "Can this user execute this method?"
+
+@PostAuthorize:
+    "Can this user access the returned result?"

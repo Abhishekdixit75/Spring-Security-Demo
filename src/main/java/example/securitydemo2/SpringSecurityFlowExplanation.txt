@@ -1,0 +1,57 @@
+1. The client sends an HTTP request to the Spring Boot application.
+2. The request first reaches the servlet container such as Apache Tomcat.
+3. Before reaching the DispatcherServlet, the request passes through the servlet filter chain.
+4. DelegatingFilterProxy acts as a bridge between the servlet container and Spring Security.
+5. DelegatingFilterProxy forwards the request to the springSecurityFilterChain bean.
+6. The springSecurityFilterChain is implemented internally by FilterChainProxy.
+7. FilterChainProxy manages multiple SecurityFilterChain objects.
+
+8. Each SecurityFilterChain contains ordered Spring Security filters such as:
+   - UsernamePasswordAuthenticationFilter
+   - Authorization filters
+   - CSRF filters
+   - ExceptionTranslationFilter
+   - Other security filters
+
+9. For login authentication, UsernamePasswordAuthenticationFilter extracts username and password from the request.
+10. It creates an unauthenticated UsernamePasswordAuthenticationToken.
+11. UsernamePasswordAuthenticationToken implements the Authentication interface.
+12. The token is passed to the AuthenticationManager interface.
+13. A common implementation of AuthenticationManager is ProviderManager.
+14. ProviderManager loops through multiple AuthenticationProvider implementations.
+
+15. Examples of AuthenticationProvider implementations:
+   - DaoAuthenticationProvider
+   - JWT providers
+   - OAuth2 providers
+   - LDAP providers
+
+16. The provider checks whether it supports the current authentication type.
+17. In case of DaoAuthenticationProvider, it uses UserDetailsService to load user details.
+
+18. Common UserDetailsService implementations:
+   - InMemoryUserDetailsManager
+   - JdbcUserDetailsManager
+   - Custom UserDetailsService
+
+19. The provider uses PasswordEncoder to compare:
+   - Raw password from request
+   - Encoded password stored in database
+
+20. If the credentials are valid, a new authenticated Authentication object is created.
+21. The authenticated object is returned back through the security filter chain.
+22. The authenticated user information is stored inside SecurityContext.
+23. SecurityContextHolder manages the SecurityContext.
+24. SecurityContextHolder commonly uses ThreadLocal storage.
+25. Because of ThreadLocal, the authenticated user (principal) can be accessed anywhere during the current request lifecycle.
+26. After successful authentication and authorization, the request finally reaches the controller.
+27. If authentication fails, exceptions such as BadCredentialsException may occur.
+28. If authorization fails, exceptions such as AccessDeniedException may occur.
+29. These exceptions are intercepted by ExceptionTranslationFilter.
+30. ExceptionTranslationFilter converts exceptions into proper HTTP responses.
+
+31. For authentication failures, it uses AuthenticationEntryPoint and usually returns:
+   - 401 Unauthorized
+
+32. For authorization failures, it uses AccessDeniedHandler and usually returns:
+   - 403 Forbidden
