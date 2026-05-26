@@ -22,7 +22,6 @@ public User getProfile(@PathVariable Long id) {
 2. The request first reaches the servlet container such as Apache Tomcat.
 
 3. Before reaching DispatcherServlet, the request passes through:
-
     DelegatingFilterProxy
             ↓
     springSecurityFilterChain

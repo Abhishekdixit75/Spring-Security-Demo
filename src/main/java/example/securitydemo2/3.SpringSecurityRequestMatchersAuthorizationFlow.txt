@@ -45,7 +45,6 @@ Example:
 6. The Authentication object is stored inside SecurityContextHolder.
 
 7. Authorization now begins through AuthorizationFilter.
-
    (Older Spring Security versions used FilterSecurityInterceptor.)
 
 8. AuthorizationFilter retrieves the Authentication object from SecurityContextHolder.
@@ -53,7 +52,6 @@ Example:
 9. AuthorizationFilter delegates authorization checks to AuthorizationManager.
 
 10. When using requestMatchers(), Spring internally uses:
-
     RequestMatcherDelegatingAuthorizationManager
 
 11. RequestMatcherDelegatingAuthorizationManager internally stores mappings like:
